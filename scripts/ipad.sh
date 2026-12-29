@@ -4,7 +4,7 @@
 set -eu
 root=$(cd "$(dirname "$0")/.." && pwd)
 engine=${UNREAL_ENGINE:-/Users/Shared/Epic Games/UE_5.9}
-id=com.bastien.poueg
+id=com.bastien.viberide
 log=$root/game/Saved/Logs/ipad.log
 mkdir -p "$(dirname "$log")"
 ipad=${IPAD:-$(xcrun devicectl list devices 2>/dev/null | grep iPad | grep -oE '[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}' | head -1)}

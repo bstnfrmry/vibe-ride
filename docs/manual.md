@@ -83,7 +83,7 @@ See [docs/architecture.md](docs/architecture.md).
 
 An iPad app cannot run the `claude` command, so sentences that need Claude take an API key. To copy the Mac's:
 
-    xcrun devicectl device copy to --device <iPad> --domain-type appDataContainer --domain-identifier com.bastien.poueg \
+    xcrun devicectl device copy to --device <iPad> --domain-type appDataContainer --domain-identifier com.bastien.viberide \
       --source ~/.config/viberide/key --destination "Library/Application Support/Epic/VibeRide/key"
 
 Removing the app from the iPad removes the model and the key too. Rides are in the Files app, under Vibe Ride.
