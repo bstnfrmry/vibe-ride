@@ -1,0 +1,98 @@
+# What Cohere Transcribe wrote for synthetic French voices reading English by French rules: far worse than a person. Format as in sentences.txt
+# The phrases under Tuning were used to write the briefing, those under Unseen were not
+# Tuning
+B6 is either 3 or 5. | c B6 35
+Poutsevenien et Wuhan. | w A1 7
+with seven in a one. | w A1 7
+BG3 is six. | w G3 6
+G-Squeeze, 6. | w G3 6
+H9 can be one, two or 8. | c H9 128
+H9 can be one, two or eight. | c H9 128
+I say Venice, I need it. | w I7 8
+I see Venice, I hate it. | w I7 8
+I see Venice, I hate. | w I7 8
+Pardon. | u
+Purdue. | u
+Undo | u
+He raised Jesus. | e G2
+Ires Bjitou. | e G2
+Remove 3 from B6 | - B6 3
+Remove skill from B6. | - B6 3
+At 4263. | + C3 4
+At four to six three. | + C3 4
+At four two six three. | + C3 4
+D1 is 5 and D2 is 8. | w D1 5; w D2 8
+The one is five and the two is eight. | w D1 5; w D2 8
+D1 and D3 are either 1 or 6. | c E1 16; c E3 16
+E1 and D3 are either 1 or 6. | c E1 16; c E3 16
+Photo screen I one, sorry, I two. | w I2 3
+Put a free n i one, sorry, i two. | w I2 3
+Maybe E7 INEF6. | c F6 7
+Maybe a seven in F six. | c F6 7
+Maybe a seven in F6. | c F6 7
+Essex, Wuhan, Sri, Five, Seven. | c A6 1357
+Six one three five seven. | c A6 1357
+Bjiwaniz, Wuhan. | w G1 1
+G1 is one. | w G1 1
+Etche it is, et it. | w H8 8
+It changes eight. | w H8 8
+This chase is eight. | w H8 8
+Scratch what I put in 17. | e D7
+Scratch what I put in this event. | e D7
+B one is three, B nine is one. | w B1 3; w B9 1
+Biwaniz, Sri, Binainiz, Wan. | w B1 3; w B9 1
+This freeze, either three or six. | c D3 36
+This is either 3 or 6. | c D3 36
+Man, this one is hard. | 
+# Unseen
+Diphories, penile. | w D4 9
+Diphorise, eunayine. | w D4 9
+The four is a nine. | w D4 9
+EAT cools too. | w E8 2
+Eight equals two. | w E8 2
+C five one. | w C5 1
+If I've won. | w C5 1
+Sifaive, Wuhan. | w C5 1
+F2 is 4 or 7. | c F2 47
+It is three. | w A8 3
+This is C. | w A8 3
+This is three. | w A8 3
+Don't do that. | u
+Undusat | u
+Clearage for | e H4
+Here it's for. | e H4
+We reached four. | e H4
+5 is not 9. | - E5 9
+If I v is not a nine. | - E5 9
+If I vise, note naine. | - E5 9
+B2 could also be 6. | + B2 6
+B2 could also be six. | + B2 6
+A screens, two, B screens, nine, C screens, four. | w A3 2; w B3 9; w C3 4
+A squeeze, two, B squeeze, nine, C squeeze, four. | w A3 2; w B3 9; w C3 4
+S freeze, two, bis freeze, nine, six freeze, four. | w A3 2; w B3 9; w C3 4
+Bj it is five no six. | w G8 6
+GACs, five, no, six. | w G8 6
+H three candidates two, four, nine. | c H3 249
+H3 candidates two, four, nine. | c H3 249
+H3, candidates to, for, nine. | c H3 249
+The eight goes in the seven. | w E7 8
+Zeid goes INEICEVEN | w E7 8
+Zoe is Bozini 7. | w E7 8
+I five is nine. | w I5 9
+My size is 9. | w I5 9
+G phase B8. | e B8
+Je fasse des vides. | e B8
+It is two or three. | c E2 23
+To ease, to or see. | c E2 23
+To ease, to us fee. | c E2 23
+Reiß dich zinzin ein. | w C9 6
+Right six INE Sinaïn. | w C9 6
+Right six inch hine. | w C9 6
+Take 5 and 6 out of F4. | - F4 56
+Take 5 and the 6 out of F4. | - F4 56
+A five is eight, and the rest a nine. | w A5 8; e A9
+A five is eight, and the rest is nine. | w A5 8; e A9
+Ephaviz, Eit, Ndirez and Ain. | w A5 8; e A9
+I nine is euphoric. | w I9 4
+I nineties before. | w I9 4
+My name is O4. | w I9 4

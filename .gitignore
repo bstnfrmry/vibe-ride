@@ -1,0 +1,24 @@
+Binaries/
+Intermediate/
+Saved/
+DerivedDataCache/
+.DS_Store
+__pycache__/
+*.xcworkspace
+*.xcodeproj
+/lanes/
+/spike/
+/build/
+/game/Build/*/FileOpenOrder/
+/game/Build/*/*.PackageVersionCounter
+UserEngine.ini
+# Large: scripts/models.sh downloads it.
+*.gguf
+# Local secrets written by `elevenlabs onboard`
+/.env
+# Built by scripts/voice-lib.sh
+/game/ThirdParty/transcribe/lib/
+# Real voices stay private.
+/game/Tests/Audio/
+/game/Tests/Mind/voice.txt
+/game/Build/IOS/UBTGenerated/

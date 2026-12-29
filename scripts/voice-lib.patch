@@ -1,0 +1,133 @@
+diff --git a/include/transcribe.h b/include/transcribe.h
+index f9e3e92..06f0f94 100644
+--- a/include/transcribe.h
++++ b/include/transcribe.h
+@@ -1911,6 +1911,16 @@ typedef bool (*transcribe_abort_callback)(void * user_data);
+  * another thread should do so by flipping state inside the callback's
+  * user_data, not by swapping the callback itself.
+  */
++/* Poueg: limits what a run may write. Before each step `next` gets the vocabulary pieces written so far and fills
++ * `allowed` with at most `room` pieces that may follow ("\xe2\x96\x81one"), which must stay valid until the next call.
++ * It returns their number and says whether the text may end here; none and an end stops the run. NULL lifts the limit.
++ * cohere_v2 and single runs only.
++ * The cost of the last run is how far its worst choice was below what the model wanted to write, in log units. */
++typedef int32_t (*transcribe_poueg_next)(void * user_data, const char * const * written, int32_t n_written,
++                                         const char ** allowed, int32_t room, bool * may_end);
++TRANSCRIBE_API void  transcribe_poueg_guide(struct transcribe_session * session, transcribe_poueg_next next, void * user_data);
++TRANSCRIBE_API float transcribe_poueg_guide_cost(const struct transcribe_session * session);
++
+ TRANSCRIBE_API void transcribe_set_abort_callback(struct transcribe_session * session,
+                                                   transcribe_abort_callback   cb,
+                                                   void *                      user_data);
+diff --git a/src/arch/cohere_v2/model.cpp b/src/arch/cohere_v2/model.cpp
+index c4386b3..604a123 100644
+--- a/src/arch/cohere_v2/model.cpp
++++ b/src/arch/cohere_v2/model.cpp
+@@ -902,6 +902,34 @@ transcribe_status decode_streams(CohereV2Session *                    s,
+         return sgemm_split && n_tok < kSgemmMinRows && n_streams > 1;
+     };
+ 
++    // Poueg: the best of what the guide allows next, instead of the best of all.
++    const bool guided = single && s->guide != nullptr;
++    s->guide_cost     = 0.0f;
++    std::vector<const char *> written;
++    auto choose = [&](ggml_tensor * logits, int row) -> int32_t {
++        std::vector<float> lg(static_cast<size_t>(hp.vocab_size));
++        ggml_backend_tensor_get(logits, lg.data(), static_cast<size_t>(row) * lg.size() * sizeof(float),
++                                lg.size() * sizeof(float));
++        const char *  allowed[64];
++        bool          may_end = true;
++        const int32_t n       = s->guide(s->guide_data, written.data(), static_cast<int32_t>(written.size()), allowed, 64, &may_end);
++        int32_t       best    = may_end ? eos : -1;
++        for (int32_t i = 0; i < n; ++i) {
++            const int32_t id = m->text.find(allowed[i]);
++            if (id >= 0 && (best < 0 || lg[id] > lg[best])) {
++                best = id;
++            }
++        }
++        if (best < 0) {
++            return eos;
++        }
++        s->guide_cost = std::max(s->guide_cost, *std::max_element(lg.begin(), lg.end()) - lg[best]);
++        if (best != eos) {
++            written.push_back(m->text.token(best).c_str());
++        }
++        return best;
++    };
++
+     // ---- prefill (step 0) ----
+     std::vector<int32_t> next(B, 0);
+     {
+@@ -934,6 +962,9 @@ transcribe_status decode_streams(CohereV2Session *                    s,
+             next[b]           = am[static_cast<size_t>(b) * P + (P - 1)];
+             streams[b].n_past = P;
+         }
++        if (guided) {
++            next[0] = choose(dg.logits, P - 1);
++        }
+     }
+ 
+     // ---- greedy steps ----
+@@ -1048,6 +1079,9 @@ transcribe_status decode_streams(CohereV2Session *                    s,
+         }
+         std::vector<int32_t> am(static_cast<size_t>(nb));
+         ggml_backend_tensor_get(dg.argmax, am.data(), 0, am.size() * sizeof(int32_t));
++        if (guided) {
++            am[0] = choose(dg.logits, 0);
++        }
+         std::vector<int> still;
+         for (int i = 0; i < nb; ++i) {
+             const int b = active[i];
+diff --git a/src/arch/cohere_v2/text.h b/src/arch/cohere_v2/text.h
+index d6fcd76..279ab7d 100644
+--- a/src/arch/cohere_v2/text.h
++++ b/src/arch/cohere_v2/text.h
+@@ -75,6 +75,12 @@ class TextProcessor {
+ 
+     const std::string & token(int32_t id) const;
+ 
++    // The id of a vocabulary piece, or -1.
++    int32_t find(const std::string & piece) const {
++        const auto it = piece_to_id_.find(piece);
++        return it == piece_to_id_.end() ? -1 : it->second;
++    }
++
+     // The normalizer of one segment between added tokens (HF
+     // `tokenizer.backend_tokenizer.normalizer.normalize_str(segment)`):
+     // Precompiled, then Prepend("▁") when non-empty, Replace(" ", "▁").
+diff --git a/src/transcribe-asr.cpp b/src/transcribe-asr.cpp
+index 179914d..8d4f357 100644
+--- a/src/transcribe-asr.cpp
++++ b/src/transcribe-asr.cpp
+@@ -903,6 +903,15 @@ extern "C" void transcribe_set_abort_callback(struct transcribe_session * sessio
+     session->abort_userdata = user_data;
+ }
+ 
++extern "C" void transcribe_poueg_guide(struct transcribe_session * session, transcribe_poueg_next next, void * user_data) {
++    session->guide      = next;
++    session->guide_data = user_data;
++}
++
++extern "C" float transcribe_poueg_guide_cost(const struct transcribe_session * session) {
++    return session->guide_cost;
++}
++
+ extern "C" bool transcribe_was_aborted(const struct transcribe_session * session) {
+     if (session == nullptr) {
+         return false;
+diff --git a/src/transcribe-session.h b/src/transcribe-session.h
+index 8f4ff96..8678997 100644
+--- a/src/transcribe-session.h
++++ b/src/transcribe-session.h
+@@ -57,6 +57,11 @@ struct transcribe_session : transcribe::SessionCore {
+     // (transcribe_session_params::n_ctx).
+     int32_t n_ctx = 0;
+ 
++    // Poueg: decides what a run may write next, see transcribe_poueg_guide (cohere_v2, single stream).
++    transcribe_poueg_next guide      = nullptr;
++    void *                guide_data = nullptr;
++    float                 guide_cost = 0.0f;
++
+     // Cached kv_type the caller passed at init time. Hoisted to the base so
+     // generic code (e.g. transcribe_session_get_limits's KV-byte estimate)
+     // can read it without a per-family hook. Every family's init_context sets

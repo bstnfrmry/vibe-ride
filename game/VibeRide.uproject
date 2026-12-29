@@ -1,0 +1,10 @@
+{
+	"FileVersion": 3,
+	"EngineAssociation": "5.9",
+	"Description": "Vibe Ride: a quiet home trainer with a Sudoku you play by voice",
+	"Modules": [ { "Name": "VibeRide", "Type": "Runtime", "LoadingPhase": "Default" } ],
+	"Plugins": [
+		{ "Name": "AndroidFileServer", "Enabled": false }
+	],
+	"TargetPlatforms": [ "Mac", "IOS" ]
+}
