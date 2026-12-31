@@ -27,8 +27,8 @@ private:
 	void DrawScreen(const FView& V);
 
 	// Grid
-	void DrawGrid(const FView& V, float X, float Y, float Cell, bool bLive);
-	/** The nine digits, each crossed out once it stands in the grid nine times, as on the edge of a paper Sudoku. */
+	void DrawGrid(const FView& V, float X, float Y, bool bLive);
+	/** The nine digits, each going dark once it stands in the grid nine times. */
 	void DrawTally(const FView& V, float Right, float Y);
 	/** Notices which cells changed, to show for a moment where a spoken move went. */
 	void Watch(const FView& V);
@@ -43,13 +43,13 @@ private:
 
 	// Setup
 	void DrawSetup(const FView& V);
-	float DrawDevices(const FView& V, float X, float Y, float Width);
+	void DrawDevices(const FView& V, const FBox2D& Box);
 	void DrawPuzzleChoice(const FView& V, float X, float Y, float Width);
 
 	// Pieces
-	/** A framed plate with its name on a strip at the top. */
-	void Panel(const FBox2D& Box, const FString& Title, const FString& Aside = FString());
-	/** A framed word that fills Box. */
+	/** A rounded card, with its name in the corner if it has one. */
+	void Card(const FBox2D& Box, const FString& Title = FString(), float Radius = 28);
+	/** A capsule that fills Box. */
 	bool Button(const FString& Label, const FBox2D& Box, bool bMain, bool bKeyboard = true);
 	/** Where Value stands between Least and Most, with the wanted part of the scale lit. */
 	void Gauge(float X, float Y, float Width, float Least, float Most, float Low, float High, float Value, const FLinearColor& Color);
@@ -58,10 +58,11 @@ private:
 	struct FNumber { FString Name, Label; int32 Value, Least, Most, Step, Usual; bool bOptional, bShown; EDo Do; };
 	void DrawNumber(const FView& V, const FNumber& N, float X, float Y, float Width, bool bRoomy);
 	void SetNumber(const FView& V, EDo Do, int32 Value);
-	enum class EWord : uint8 { Quiet, Main, Chosen };
-	/** A word that can be clicked. Name tells apart words that read the same. */
-	bool Word(const FString& Label, float X, float Y, int32 Size, EWord Look = EWord::Quiet, float Align = 0, const FString& Name = FString(), bool bKeyboard = true);
-	/** Minus or plus: hold to repeat. */
+	/** A small capsule that can be clicked. Name tells apart words that read the same. */
+	bool Word(const FString& Label, float X, float Y, float Align = 0, const FString& Name = FString(), bool bKeyboard = true);
+	/** How wide that is, with the space to the next one. */
+	float WordStep(const FString& Label) const;
+	/** Minus or plus in a circle: hold to repeat. */
 	bool Sign(const FString& Name, float X, float Y, float Reach, bool bPlus, bool bCan);
 
 	// Input

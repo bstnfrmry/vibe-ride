@@ -92,6 +92,7 @@ void AVibeRideHUD::DrawHUD()
 	if (!Canvas) return;
 	P.Begin(Canvas);
 	P.Rect(Area(0, 0, P.W + 1, P.H + 1), Ground);
+	P.Halo(FVector2D(P.W * 0.4f, -80), FVector2D(P.W * 0.75f, 620), Fade(Deep, 0.4f)); // still: nothing here asks for attention
 #if !UE_BUILD_SHIPPING
 	if (DrawDemo()) { P.Flush(); return; }
 #endif
@@ -321,65 +322,65 @@ float AVibeRideHUD::Ease(const FString& Name, float Target, float Speed)
 
 // ---------------------------------------------------------------- Pieces
 
-bool AVibeRideHUD::Word(const FString& Label, float X, float Y, int32 Size, EWord Look, float Align, const FString& Name, bool bKeyboard)
+namespace
+{
+	constexpr int32 WordSize = 20;
+	constexpr float WordPad = 16;
+}
+
+float AVibeRideHUD::WordStep(const FString& Label) const { return P.Measure(Label, WordSize) + WordPad * 2 + 12; }
+
+bool AVibeRideHUD::Word(const FString& Label, float X, float Y, float Align, const FString& Name, bool bKeyboard)
 {
 	const FString Id = Name.IsEmpty() ? Label : Name;
-	const EFace Face = Look == EWord::Main ? EFace::SemiBold : EFace::Regular;
-	const float Width = P.Measure(Label, Size, Face), Left = X - Width * Align;
-	// A word is a small thing to hit from a saddle: its area is much bigger than it looks.
-	const FBox2D Box = Area(Left - 18, Y - 30, Width + 36, 60);
-	const bool bFocus = bKeyboard && Focus(Id), bLit = Under(Box) || bFocus;
-	const FLinearColor Rest = Look == EWord::Quiet ? Dim : Bright;
-	P.Text(Label, Left, Y, Size, FMath::Lerp(Rest, Bright, Ease(Id + TEXT("~"), bLit ? 1 : 0, 14)), Face);
-	const float Low = Y + Size * 0.35f + 9;
-	if (bFocus || Look == EWord::Chosen) P.Rect(Area(Left, Low, Width, 2), bFocus ? Bright : Dim);
+	const float Width = P.Measure(Label, WordSize) + WordPad * 2, Left = X - Width * Align;
+	// A small thing to hit from a saddle: its area is bigger than it looks.
+	const FBox2D Box = Area(Left - 2, Y - 28, Width + 4, 56), Shape = Area(Left, Y - 19, Width, 38);
+	const bool bFocus = bKeyboard && Focus(Id);
+	const float Lit = Ease(Id + TEXT("~"), Under(Box) || bFocus ? 1 : 0, 14);
+	P.Round(Shape, 19, FMath::Lerp(Strip, Lift, Lit));
+	if (bFocus) P.Ring(Shape, 19, 2, Bright);
+	P.Text(Label, Left + WordPad, Y, WordSize, FMath::Lerp(Mid, Bright, Lit));
 	return Tapped(Box) || (bFocus && bEnter);
 }
 
-void AVibeRideHUD::Panel(const FBox2D& Box, const FString& Title, const FString& Aside)
+void AVibeRideHUD::Card(const FBox2D& Box, const FString& Title, float Radius)
 {
-	const FVector2D A = Box.Min, B = Box.Max;
-	const float Middle = A.Y + Head / 2;
-	P.Rect(Box, Plate);
-	P.Rect(Area(A.X, A.Y, B.X - A.X, Head), Strip);
-	P.Frame(Box, 2, Line);
-	const float Long = P.Text(Title, A.X + Pad, Middle, 26, Bright, EFace::SemiBold);
-	P.Text(Aside, A.X + Pad + Long + 18, Middle, 24, Dim);
-	constexpr float Arm = 22, Thick = 4;
-	for (const bool bRight : { false, true }) for (const bool bLow : { false, true })
-	{
-		const float X = bRight ? B.X : A.X, Y = bLow ? B.Y : A.Y;
-		P.Rect(Area(bRight ? X - Arm : X, bLow ? Y - Thick : Y, Arm, Thick), BoxLine);
-		P.Rect(Area(bRight ? X - Thick : X, bLow ? Y - Arm : Y, Thick, Arm), BoxLine);
-	}
+	P.Round(Box, Radius, Plate, PlateLow);
+	P.Ring(Box, Radius, 1.5f, Edge, EdgeLow);
+	P.Text(Title, Box.Min.X + Pad, Box.Min.Y + 38, 22, Bright, EFace::SemiBold);
 }
 
 bool AVibeRideHUD::Button(const FString& Label, const FBox2D& Box, bool bMain, bool bKeyboard)
 {
 	const bool bFocus = bKeyboard && Focus(Label);
 	const float Lit = Ease(Label + TEXT("~"), Under(Box) || bFocus ? 1 : 0, 14);
-	P.Rect(Box, FMath::Lerp(bMain ? Lift : Strip, bMain ? BoxLine : Lift, Lit * (bMain ? 0.4f : 1)));
-	P.Frame(Box, bFocus ? 3 : 2, FMath::Lerp(bMain ? Dim : Line, Bright, Lit));
+	const float Round = (Box.Max.Y - Box.Min.Y) / 2;
+	if (bMain) P.Round(Box, Round, FMath::Lerp(DeepTop, Accent, Lit * 0.4f), FMath::Lerp(Deep, Accent, Lit * 0.4f));
+	else P.Round(Box, Round, FMath::Lerp(Strip, Lift, Lit));
+	if (bFocus) P.Ring(Box.ExpandBy(5), Round + 5, 2, Bright);
 	const FVector2D At = Box.GetCenter();
-	P.Text(Label, At.X, At.Y, bMain ? 36 : 28, FMath::Lerp(bMain ? Bright : Mid, Bright, Lit), bMain ? EFace::SemiBold : EFace::Regular, 0.5f);
+	P.Text(Label, At.X, At.Y, bMain ? 26 : 22, FMath::Lerp(bMain ? Bright : Mid, Bright, Lit), bMain ? EFace::SemiBold : EFace::Regular, 0.5f);
 	return Tapped(Box) || (bFocus && bEnter);
 }
 
 void AVibeRideHUD::Gauge(float X, float Y, float Width, float Least, float Most, float Low, float High, float Value, const FLinearColor& Color)
 {
 	auto At = [&](float Number) { return X + Width * FMath::Clamp((Number - Least) / (Most - Least), 0.f, 1.f); };
-	P.Rect(Area(X, Y - 4, Width, 8), Line);
-	if (High > Low) P.Rect(FBox2D(FVector2D(At(Low), Y - 4), FVector2D(At(High), Y + 4)), BoxLine);
-	if (Value >= 0) P.Rect(Around(FMath::Clamp(At(Value), X + 3, X + Width - 3), Y, 6, 26), Color);
+	P.Round(Area(X, Y - 3, Width, 6), 3, Line);
+	if (High > Low) P.Round(FBox2D(FVector2D(At(Low), Y - 3), FVector2D(FMath::Max(At(High), At(Low) + 6), Y + 3)), 3, Accent);
+	// Slim, so that it never hides the wanted part.
+	if (Value >= 0) P.Round(Around(FMath::Clamp(At(Value), X + 2.5f, X + Width - 2.5f), Y, 5, 22), 2.5f, Color);
 }
 
 bool AVibeRideHUD::Sign(const FString& Name, float X, float Y, float Reach, bool bPlus, bool bCan)
 {
 	const FBox2D Box = Around(X, Y, Reach, 60);
-	const float Lit = Ease(Name, Under(Box) && bCan ? 1 : 0, 14);
-	const FLinearColor Color = Fade(FMath::Lerp(Dim, Bright, Lit), bCan ? 1 : 0.35f);
-	P.Rule(FVector2D(X - 9, Y), FVector2D(X + 9, Y), 2.5f, Color);
-	if (bPlus) P.Rule(FVector2D(X, Y - 9), FVector2D(X, Y + 9), 2.5f, Color);
+	const float Lit = Ease(Name, Under(Box) && bCan ? 1 : 0, 14), There = bCan ? 1 : 0.35f;
+	const FLinearColor Color = Fade(FMath::Lerp(Mid, Bright, Lit), There);
+	P.Round(Around(X, Y, 40, 40), 20, Fade(FMath::Lerp(Strip, Lift, Lit), There));
+	P.Rule(FVector2D(X - 6, Y), FVector2D(X + 6, Y), 2, Color);
+	if (bPlus) P.Rule(FVector2D(X, Y - 6), FVector2D(X, Y + 6), 2, Color);
 	const double Time = FPlatformTime::Seconds();
 	if (Tapped(Box)) { Held = Name; RepeatAt = Time + 0.45; return bCan; }
 	if (Held != Name || !bDown || !Under(Box) || Time < RepeatAt) return false;
@@ -402,8 +403,8 @@ void AVibeRideHUD::DrawTargets(const FView& V, float X, float Y, float Width, fl
 
 void AVibeRideHUD::DrawNumber(const FView& V, const FNumber& N, float X, float Y, float Width, bool bRoomy)
 {
-	const int32 Size = bRoomy ? 46 : 36, Small = bRoomy ? 32 : 26;
-	const float Reach = bRoomy ? 64 : 52, Slot = bRoomy ? 116 : 80, Right = X + Width;
+	const int32 Size = bRoomy ? 34 : 28, Small = bRoomy ? 24 : 21;
+	const float Reach = 56, Slot = bRoomy ? 104 : 76, Right = X + Width + 8; // the circles end where the text does
 	const float Plus = Right - Reach / 2, Middle = Right - Reach - Slot / 2, Minus = Right - Reach * 1.5f - Slot;
 	const bool bOff = N.bOptional && N.Value <= 0, bFocus = Focus(N.Name, true), bTyping = bFocus && !Typed.IsEmpty();
 	P.Text(N.Label, X, Y, Small, bFocus ? Bright : Mid);
@@ -411,8 +412,8 @@ void AVibeRideHUD::DrawNumber(const FView& V, const FNumber& N, float X, float Y
 	const FBox2D Box = Around(Middle, Y, Slot, 60);
 	const FString Value = bTyping ? Typed : bOff ? TEXT("off") : FString::FromInt(N.Value);
 	const int32 ValueSize = bOff && !bTyping ? Small : Size;
-	P.Text(Value, Middle, Y, ValueSize, bOff && !bTyping ? Dim : Under(Box) ? FLinearColor::White : Bright, EFace::Regular, 0.5f);
-	if (bFocus) P.Rect(Area(Middle - Slot / 2 + 10, Y + Size * 0.35f + 9, Slot - 20, 2), Bright);
+	P.Text(Value, Middle, Y, ValueSize, bOff && !bTyping ? Dim : Under(Box) ? FLinearColor::White : Bright, bOff && !bTyping ? EFace::Regular : EFace::SemiBold, 0.5f);
+	if (bFocus) P.Ring(Around(Middle, Y, Slot - 4, 46), 23, 2, Bright);
 	if (Tapped(Box)) { Focused = N.Name; Typed.Reset(); }
 
 	const int32 By = Sign(N.Name + TEXT("-"), Minus, Y, Reach, false, !bOff && (N.bOptional || N.Value > N.Least)) ? -1 : Sign(N.Name + TEXT("+"), Plus, Y, Reach, true, bOff || N.Value < N.Most) ? 1 : bFocus ? Nudge : 0;

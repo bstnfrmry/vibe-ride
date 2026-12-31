@@ -36,7 +36,7 @@ Select a cell, hold the button and say what goes in it:
 
 The speech model can then only hear digits and these few words, which makes it much surer of a short "one" or "eight". Whole sentences still work for any cell, but less surely: "B6 is 3", "erase G2", "undo", "new puzzle".
 
-The digits at the top of the Sudoku are crossed out once they stand in the grid nine times, right or wrong.
+The digits at the top of the Sudoku go dark once they stand in the grid nine times, right or wrong.
 
 French words among the English are fine. To speak only French, put this in `game/Config/DefaultGame.ini` (create it) and package again:
 

@@ -110,7 +110,7 @@ bool AVibeRideHUD::DrawDemo()
 		{ TEXT("ride-bare"), [](FView& V) { V.Targets.RpmLow = V.Targets.RpmHigh = V.Targets.MaxBpm = 0; V.Live = FRideSample(); V.Live.bHasPower = true; V.Live.Watts = 178; V.Voice = EVoice::Off; V.VoiceProblem = TEXT("Microphone not allowed. Turn it on in System Settings."); } },
 		{ TEXT("ride-lost"), [](FView& V) { V.Live = FRideSample(); V.bPedalling = false; V.bTrainerReady = false; V.bTrainerAway = true; V.VoiceProblem = TEXT("No internet, simple sentences still work"); } },
 		{ TEXT("ride-fading"), [](FView& V) { Say(V, TEXT("undo"), TEXT("Undone"), 9); V.Targets.RpmLow = 0; } },
-		{ TEXT("ride-selected"), [this](FView& V) { V.Selected = 74; Mouse = Ui::GridCorner(P) + FVector2D(2.83, 8.5) * Ui::CellSize; } },
+		{ TEXT("ride-selected"), [this](FView& V) { V.Selected = 74; Mouse = Ui::GridCorner(P) + FVector2D(2.83, 8.6) * Ui::CellSize; } },
 		{ TEXT("ride-most"), [](FView& V) { V.Sudoku = &Most; V.Selected = 40; V.bButtonsReady = true; } },
 		{ TEXT("ride-empty"), [](FView& V) { V.Sudoku = nullptr; V.bMakingPuzzle = true; } },
 		{ TEXT("ride-won"), [](FView& V) { V.Sudoku = &Full; V.bWon = true; V.SecondsLeft = 9; } },

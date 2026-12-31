@@ -33,6 +33,14 @@ public:
 	/** Rules between two points, level or upright, centred on them. */
 	void Rule(FVector2D A, FVector2D B, float Width, const FLinearColor& Color);
 	void Disc(FVector2D Center, float Radius, const FLinearColor& Color);
+	/** A box with round corners, in one colour or from one at the top to another at the bottom. */
+	void Round(const FBox2D& Box, float Radius, const FLinearColor& Top, const FLinearColor& Low);
+	void Round(const FBox2D& Box, float Radius, const FLinearColor& Color) { Round(Box, Radius, Color, Color); }
+	/** The edge of such a box, inside it. */
+	void Ring(const FBox2D& Box, float Radius, float Width, const FLinearColor& Top, const FLinearColor& Low);
+	void Ring(const FBox2D& Box, float Radius, float Width, const FLinearColor& Color) { Ring(Box, Radius, Width, Color, Color); }
+	/** Light that fades out from its centre. */
+	void Halo(FVector2D Center, FVector2D Reach, const FLinearColor& Color);
 
 	// Y is the middle of the capitals and digits. Align is 0 left, 0.5 centre, 1 right. All return the width.
 	float Text(const FString& String, float X, float Y, int32 Size, const FLinearColor& Color, EFace Face = EFace::Regular, float Align = 0);
@@ -44,7 +52,7 @@ public:
 	/** Where the middle of smaller text goes to stand on the same line as bigger text at Y. */
 	static float SameLine(float Y, int32 Big, int32 Small) { return Y + Capitals / 2 * (Big - Small); }
 
-	static constexpr float Capitals = 0.698f, Ascent = 1.025f; // IBM Plex Sans, in em
+	static constexpr float Capitals = 0.705f, Ascent = 1.011f; // Nunito, in em
 
 private:
 	FSlateFontInfo Font(EFace Face, int32 Size) const;

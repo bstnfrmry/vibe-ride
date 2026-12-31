@@ -18,4 +18,4 @@ Choose how long and how hard. The trainer holds the effort for you, the clock ru
 
 ---
 
-Made for my own winter rides. Its sibling for running outside is [Vibe Run](https://github.com/bstnfrmry/vibe-run). How to set it up and use it is in [the manual](docs/manual.md).
+Made for my own winter rides. Its siblings are [Vibe Run](https://github.com/bstnfrmry/vibe-run), for running outside, [Vibe Lift](https://github.com/bstnfrmry/vibe-lift), for the gym, and [Vibe Health](https://github.com/bstnfrmry/vibe-health), which copies your health data to your Mac. How to set it up and use it is in [the manual](docs/manual.md).
