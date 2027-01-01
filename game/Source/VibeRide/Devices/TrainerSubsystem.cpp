@@ -1,6 +1,7 @@
 #include "TrainerSubsystem.h"
 #include "BikeBluetooth.h"
 #include "SimRider.h"
+#include "Watch.h"
 #include "Misc/ConfigCacheIni.h"
 
 struct FTrainerImpl
@@ -12,6 +13,7 @@ struct FTrainerImpl
 	double RiderClock = 0;
 	Bike::FErgController Erg;
 	FBikeBluetooth Bluetooth;
+	FWatchLink Watch;
 	int32 SeenControls = 0;
 
 	/** The simulated radio link: packets one way, commands and answers the other. */
@@ -112,6 +114,7 @@ void UTrainerSubsystem::Tick(float DeltaTime)
 	// The game may do anything in OnButtons, even shut this down.
 	const TSharedPtr<FTrainerImpl> Keep = Impl;
 	Impl->Bluetooth.Tick();
+	Impl->Watch.Tick();
 	Learn();
 	for (const uint32 Now : Impl->Bluetooth.TakeButtons())
 	{
@@ -122,7 +125,9 @@ void UTrainerSubsystem::Tick(float DeltaTime)
 	const bool bSimulator = CurrentSource == ETrainerSource::Simulator;
 	if (bSimulator) Impl->TickRider(DeltaTime);
 
-	const Bike::FReading Reading = bSimulator ? Impl->ReadRider() : Impl->Bluetooth.Read();
+	Bike::FReading Reading = bSimulator ? Impl->ReadRider() : Impl->Bluetooth.Read();
+	// A strap is more exact, so the Watch only fills in.
+	if (!bSimulator && !Reading.Bpm) Reading.Bpm = Impl->Watch.Bpm();
 	Sample = ToSample(Reading);
 
 	if (Impl->SeenControls != Impl->Bluetooth.ControlCount())
@@ -163,7 +168,9 @@ bool UTrainerSubsystem::CanControl() const { return Impl && (CurrentSource == ET
 
 bool UTrainerSubsystem::BluetoothAvailable() const { return FBikeBluetooth::Allowed(); }
 FString UTrainerSubsystem::BluetoothStatus() const { return Impl ? Impl->Bluetooth.Status() : FString(); }
-void UTrainerSubsystem::StartScan() { if (Impl) Impl->Bluetooth.StartScan(); }
+void UTrainerSubsystem::StartScan() { if (!Impl) return; Impl->Bluetooth.StartScan(); if (BluetoothAvailable()) Impl->Watch.Start(); }
+bool UTrainerSubsystem::WatchConnected() const { return Impl && Impl->Watch.IsConnected(); }
+void UTrainerSubsystem::TellWatch(EPhase Phase, const FRideSample& Live) { if (Impl) Impl->Watch.Tell(Phase, Live); }
 void UTrainerSubsystem::StopScan() { if (Impl) Impl->Bluetooth.StopScan(); }
 bool UTrainerSubsystem::IsScanning() const { return Impl && Impl->Bluetooth.IsScanning(); }
 const TArray<FTrainerDevice>& UTrainerSubsystem::Devices() const
@@ -202,6 +209,7 @@ void UTrainerSubsystem::Reconnect()
 		Device.bButtons = Roles.Contains(TEXT("b"));
 	}
 	Impl->Bluetooth.Reconnect(List);
+	if (BluetoothAvailable()) Impl->Watch.Start();
 }
 bool UTrainerSubsystem::ButtonsReady() const { return bSimButtons || (Impl && Impl->Bluetooth.ButtonsReady()); }
 

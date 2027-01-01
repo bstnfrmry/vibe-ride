@@ -12,6 +12,8 @@ macOS asks for the microphone, for Bluetooth when you first press "Look again", 
 2. Connect the trainer, the heart strap and the handlebar once. After that they come back by themselves.
 3. Start. The countdown runs while you pedal and waits while you do not. A number that stays off its target gets a small "low" or "high".
 
+On the iPad, an Apple Watch can stand in for the heart strap. Install its app with `sh scripts/watch.sh --install`, then open Vibe Ride on both. The Watch says "iPad connected". When you are done, swipe up on the Watch and press End. A strap wins when both are there.
+
 Targets are locked while riding. Pause to change them.
 
 | | Zwift Ride | Keyboard |

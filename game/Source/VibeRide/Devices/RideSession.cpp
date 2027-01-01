@@ -1,4 +1,5 @@
 #include "RideSession.h"
+#include "Devices/Health.h"
 #include "HAL/FileManager.h"
 #include "HAL/PlatformProcess.h"
 #include "Misc/FileHelper.h"
@@ -89,7 +90,7 @@ FString FRideSession::Tcx() const
 	Out += TEXT("<Intensity>Active</Intensity>");
 	if (Totals.AvgRpm > 0) Out += FString::Printf(TEXT("<Cadence>%d</Cadence>"), Turns(Totals.AvgRpm));
 	Out += TEXT("<TriggerMethod>Manual</TriggerMethod><Track>\n");
-	for (const FPoint& Point : Points)
+	for (const FRidePoint& Point : Points)
 	{
 		Out += FString::Printf(TEXT("<Trackpoint><Time>%s</Time>"), *Stamp(Point.Time));
 		if (Point.Sample.bHasHeartRate && Point.Sample.Bpm >= 1) Out += FString::Printf(TEXT("<HeartRateBpm><Value>%d</Value></HeartRateBpm>"), Beats(Point.Sample.Bpm));
@@ -116,4 +117,11 @@ FString FRideSession::SaveTcx() const
 	const FString Path = SaveTcxIn(FString(FPlatformProcess::UserDir()) / TEXT("VibeRide"));
 	// Documents may be closed to us, by the sandbox or by the player's privacy settings.
 	return Path.IsEmpty() ? SaveTcxIn(FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / TEXT("Rides"))) : Path;
+}
+
+void FRideSession::SaveToHealth()
+{
+	if (bInHealth || Points.IsEmpty()) return;
+	bInHealth = true;
+	Health::Save(Points, Totals.Kilojoules); // as kcal, like in the TCX
 }

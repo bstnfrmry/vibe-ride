@@ -2,6 +2,7 @@
 #include "App/VibeRidePlayerController.h"
 #include "App/Ride.h"
 #include "Async/Async.h"
+#include "Devices/Health.h"
 #include "Devices/RideSession.h"
 #include "Devices/TrainerSubsystem.h"
 #include "Engine/GameInstance.h"
@@ -48,6 +49,8 @@ struct FVibeRideImpl
 	FMind Mind;
 	FRide Ride;
 	FRideSession Session;
+	/** Some of this ride was made up, so it stays out of Health. */
+	bool bSimulated = false;
 
 	/** Sentences are carried out in the order they were said, whichever is understood first. */
 	struct FSentence { FString Said, Problem; TArray<FToolCall> Calls; bool bReady = false; };
@@ -199,6 +202,7 @@ void AVibeRideGameMode::BeginPlay()
 		});
 	};
 	Impl->Voice.Start();
+	if (!Impl->bRehearsal) Health::Ask();
 	// macOS may ask before an app writes in Documents. Better now than in the middle of the ride, and not on this thread, which would stop.
 	// Plain system calls, as the question may still be open when the app quits.
 	if (!Impl->bRehearsal)
@@ -247,6 +251,7 @@ void AVibeRideGameMode::Order(const FOrder& What)
 		Shown.Phase = EPhase::Done;
 		Trainer->SetErg(false, Shown.Targets.Watts);
 		if (!Impl->bRehearsal && Impl->Session.Stats().Seconds >= 30) UE_LOG(LogVibeRide, Log, TEXT("Ride saved to %s"), *Impl->Session.SaveTcx());
+		if (!Impl->bRehearsal && !Impl->bSimulated && Impl->Session.Stats().Seconds >= 30) Impl->Session.SaveToHealth();
 	};
 	switch (What.Do)
 	{
@@ -254,6 +259,7 @@ void AVibeRideGameMode::Order(const FOrder& What)
 		if (Was != EPhase::Setup) return;
 		Impl->Ride.Start(Shown.Targets);
 		Impl->Session.Reset();
+		Impl->bSimulated = false;
 		Impl->NextRideSave = 300;
 		Trainer->StopScan();
 		Shown.Phase = EPhase::Riding;
@@ -397,7 +403,7 @@ void AVibeRideGameMode::Tick(float DeltaTime)
 	{
 		Trainer->SetErg(true, V.Targets.Watts);
 		Impl->Ride.Tick(DeltaTime, Live, V.bTrainerAway);
-		if (Impl->Ride.IsPedalling()) Impl->Session.Tick(DeltaTime, Live);
+		if (Impl->Ride.IsPedalling()) { Impl->Session.Tick(DeltaTime, Live); Impl->bSimulated |= Trainer->Source() == ETrainerSource::Simulator; }
 		if (!Impl->bRehearsal && Impl->Session.Stats().Seconds > Impl->NextRideSave) { Impl->NextRideSave += 300; Impl->Session.SaveTcx(); }
 		if (Impl->Ride.IsOver()) Order({ EDo::Finish });
 	}
@@ -421,6 +427,13 @@ void AVibeRideGameMode::Tick(float DeltaTime)
 		L.bPower = D.bPower; L.bCadence = D.bCadence; L.bHeartRate = D.bHeartRate; L.bControls = D.bButtons;
 		L.bConnecting = D.bConnecting; L.bConnected = D.bConnected;
 	}
+	if (Trainer->WatchConnected())
+	{
+		FDeviceLine& L = V.Devices.AddDefaulted_GetRef();
+		L.Id = TEXT("watch"); L.Name = TEXT("Apple Watch");
+		L.bHeartRate = L.bConnected = true;
+	}
+	Trainer->TellWatch(V.Phase, Live);
 
 	while (!V.bMakingPuzzle && !Impl->Sudoku.WantsNew && Impl->Sentences.Num() && Impl->Sentences[0]->bReady)
 	{
@@ -443,7 +456,8 @@ void AVibeRideGameMode::Tick(float DeltaTime)
 
 	// The handlebar and the voice do not count as activity for macOS.
 	if (V.Phase == EPhase::Riding && V.bPedalling) Impl->PhaseAt = FPlatformTime::Seconds();
-	const bool bAwake = V.Phase != EPhase::Setup && FPlatformTime::Seconds() - FMath::Max(Impl->SaidAt, Impl->PhaseAt) < 900;
+	// An iPad that sleeps would also lose the Watch.
+	const bool bAwake = Trainer->WatchConnected() || (V.Phase != EPhase::Setup && FPlatformTime::Seconds() - FMath::Max(Impl->SaidAt, Impl->PhaseAt) < 900);
 	if (bAwake != Impl->bAwake)
 	{
 		Impl->bAwake = bAwake;

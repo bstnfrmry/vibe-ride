@@ -13,7 +13,7 @@ public class VibeRide : ModuleRules
 		PublicIncludePaths.Add(ModuleDirectory);
 		PublicDependencyModuleNames.AddRange(new[] { "Core", "CoreUObject", "Engine", "InputCore", "Slate", "SlateCore", "ApplicationCore", "RHI", "RenderCore", "Json", "HTTP" });
 		PublicFrameworks.AddRange(new[] { "CoreBluetooth", "Foundation", "AVFoundation", "AudioToolbox", "CoreAudio" });
-		if (Target.Platform == UnrealTargetPlatform.IOS) PublicFrameworks.AddRange(new[] { "Accelerate", "Metal", "MetalKit" }); // for the speech library
+		if (Target.Platform == UnrealTargetPlatform.IOS) PublicFrameworks.AddRange(new[] { "Accelerate", "Metal", "MetalKit", "HealthKit" }); // the first three for the speech library
 		AddVoice();
 	}
 

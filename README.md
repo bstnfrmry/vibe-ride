@@ -14,6 +14,10 @@ Choose how long and how hard. The trainer holds the effort for you, the clock ru
 
 **Your voice stays with you.** Speech is turned into text on your own device.
 
+**In Apple Health.** On the iPad, each ride is saved as an indoor cycling workout, with heart rate, power, cadence and calories.
+
+**Your Apple Watch as a heart strap.** A small Watch app sends your heart rate straight to the iPad, without the iPhone. It's an early version: [how it works, and what is still to prove](docs/watch.md).
+
 ![Getting ready](docs/setup.png)
 
 ---

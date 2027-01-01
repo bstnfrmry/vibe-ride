@@ -1,6 +1,9 @@
 #pragma once
 #include "Core/Types.h"
 
+/** One second of a ride, which ends at Time. */
+struct FRidePoint { FDateTime Time; FRideSample Sample; };
+
 /** Records a ride and adds it up. Paused time is simply not ticked. */
 class FRideSession
 {
@@ -11,10 +14,11 @@ public:
 	/** Writes a TCX file that Strava, Garmin Connect and others import. Returns its path, or empty on failure.
 	 *  Named after the start of the ride: saving again replaces it. */
 	FString SaveTcx() const;
+	/** Adds the finished ride to Apple Health on the iPad, once, however often it is called. */
+	void SaveToHealth();
 
 private:
 	friend struct FRideSessionTest;
-	struct FPoint { FDateTime Time; FRideSample Sample; };
 	/** An average over the time there was something to measure. */
 	struct FMean
 	{
@@ -29,7 +33,8 @@ private:
 
 	FRideStats Totals;
 	FDateTime StartTime = FDateTime::UtcNow();
-	TArray<FPoint> Points;
+	TArray<FRidePoint> Points;
+	bool bInHealth = false;
 	double SecondClock = 0, WattSeconds = 0;
 	float MaxWatts = 0, MaxRpm = 0, MaxBpm = 0;
 	FMean Rpm, Bpm;

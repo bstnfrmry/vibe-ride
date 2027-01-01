@@ -3,6 +3,7 @@
 #include "RideSession.h"
 #include "SimRider.h"
 #include "TrainerSubsystem.h"
+#include "Watch.h"
 #include "Engine/GameInstance.h"
 #include "Subsystems/SubsystemCollection.h"
 #include "HAL/FileManager.h"
@@ -55,6 +56,47 @@ struct FBench
 	}
 	void Run(double Seconds) { for (int32 i = 0; i < FMath::RoundToInt(Seconds * 60); ++i) Tick(1 / 60.0); }
 };
+
+BIKE_TEST(FWatchMessageTest, "Watch.Message")
+bool FWatchMessageTest::RunTest(const FString&)
+{
+	// The same bytes are made in watch/Tests/WatchTests.swift.
+	const uint8 Raw[] = {1, 142, 3, 1, 4, 3, 2, 1, 0x2C, 1, 0x59, 2, 2};
+	const std::optional<FWatchMessage> In = FWatchMessage::Parse(Raw, sizeof(Raw));
+	if (!TestTrue("Understood", In.has_value())) return false;
+	TestEqual("Bpm", In->Bpm, 142);
+	TestEqual("Age", In->Age, 3);
+	TestTrue("Wrist down", In->bAsleep);
+	TestEqual("Start", In->Start, 0x01020304u);
+	TestEqual("Number", In->Number, 300);
+	TestEqual("Elapsed", In->Elapsed, 601);
+	TestEqual("Drops", In->Drops, 2);
+	TestTrue("Fresh", In->IsFresh());
+	TestFalse("Too short", FWatchMessage::Parse(Raw, 12).has_value());
+	return true;
+}
+
+BIKE_TEST(FWatchMeterTest, "Watch.Meter")
+bool FWatchMeterTest::RunTest(const FString&)
+{
+	FWatchMeter Meter;
+	FWatchMessage In;
+	In.Bpm = 120; In.Age = 2; In.Start = 5;
+	TArray<FString> Lines;
+	// Ten minutes, with 20 s away in the middle.
+	for (int32 i = 1; i <= 300; ++i)
+	{
+		if (i > 150 && i < 160) continue;
+		In.Number = i; In.Elapsed = i * 2; In.Drops = i >= 160;
+		Lines.Append(Meter.Arrive(In, 1000 + i * 2));
+	}
+	TestEqual("One silence", Lines.FilterByPredicate([](const FString& L) { return L.StartsWith(TEXT("Silence of 20.0 s, 9 messages lost, 1 drops")); }).Num(), 1);
+	TestTrue("Minutes", Lines.FilterByPredicate([](const FString& L) { return L.StartsWith(TEXT("Minute")); }).Num() >= 9);
+	TestTrue("Summary", Meter.Summary().Contains(TEXT("291 messages, 9 lost, 1 silences")));
+	In.Start = 6;
+	TestTrue("A new session starts over", Meter.Arrive(In, 5000)[0].StartsWith(TEXT("Before")));
+	return true;
+}
 
 BIKE_TEST(FBikeIndoorTest, "Protocol.IndoorBike")
 bool FBikeIndoorTest::RunTest(const FString&)

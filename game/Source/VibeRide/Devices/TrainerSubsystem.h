@@ -76,6 +76,10 @@ public:
 	/** Connects to the remembered devices as they show up. Does nothing, and asks for nothing, when there are none. */
 	void Reconnect();
 
+	/** The Apple Watch app sends its heart rate. It counts when no strap does. iPad only, and starts along with the rest of Bluetooth. */
+	bool WatchConnected() const;
+	void TellWatch(EPhase Phase, const FRideSample& Live);
+
 	// Simulated rider.
 	void SimNudgeEffort(float Watts);
 	void SimNudgeCadence(float Rpm);

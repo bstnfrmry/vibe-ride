@@ -5,7 +5,7 @@ One Unreal module, `game/Source/VibeRide`. `App/VibeRideGameMode` joins the part
 | Folder | What | Knows about |
 |---|---|---|
 | `Core` | the shared types | nothing |
-| `Devices` | Bluetooth trainers (FTMS, Tacx, Wahoo), heart straps, the Zwift Ride handlebar, a simulator, the watt lock, TCX files | bytes and watts |
+| `Devices` | Bluetooth trainers (FTMS, Tacx, Wahoo), heart straps, the Zwift Ride handlebar, a simulator, the watt lock, TCX files, the [Apple Watch](watch.md) link | bytes and watts |
 | `Puzzle` | grid, undo, generator, and what a sentence can do to it | no screen, no network |
 | `Voice` | microphone and speech model (transcribe.cpp, Metal) | sound and text |
 | `Mind` | sentence in, tool calls out, through the `claude` command or an API key | the briefing and tools it is given |
